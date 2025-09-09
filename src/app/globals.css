@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* `dark:` follows a .dark class, not the operating system: the app has one light theme. */
+@custom-variant dark (&:is(.dark *));
+
+/* ---------- Tokens: cream, amber and espresso ---------- */
+:root {
+  --radius: 0.875rem;
+
+  --background: oklch(0.975 0.018 82);
+  --foreground: oklch(0.25 0.03 65);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.25 0.03 65);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.25 0.03 65);
+
+  --primary: oklch(0.78 0.165 73);
+  --primary-foreground: oklch(0.22 0.03 65);
+  --secondary: oklch(0.94 0.045 82);
+  --secondary-foreground: oklch(0.38 0.08 62);
+  --accent: oklch(0.945 0.045 82);
+  --accent-foreground: oklch(0.32 0.06 62);
+  --muted: oklch(0.955 0.02 82);
+  --muted-foreground: oklch(0.46 0.035 65);
+
+  --border: oklch(0.89 0.03 80);
+  --input: oklch(0.65 0.045 72);
+  --ring: oklch(0.55 0.14 60);
+
+  /* Amber dark enough to read as text and icons on light surfaces */
+  --brand: oklch(0.5 0.125 58);
+  --ink: oklch(0.27 0.035 62);
+  --ink-deep: oklch(0.19 0.025 60);
+  --gold: oklch(0.8 0.16 75);
+  --gold-hover: oklch(0.73 0.165 70);
+
+  --destructive: oklch(0.52 0.19 27);
+  --success: oklch(0.47 0.11 150);
+  --warning: oklch(0.47 0.125 55);
+  --info: oklch(0.46 0.08 220);
+
+  --match-high: var(--success);
+  --match-medium: oklch(0.68 0.16 65);
+  --match-low: oklch(0.6 0.03 70);
+
+  --chart-1: oklch(0.7 0.165 68);
+  --chart-2: oklch(0.42 0.08 55);
+  --chart-3: oklch(0.55 0.11 150);
+  --chart-4: oklch(0.55 0.09 220);
+  --chart-5: oklch(0.57 0.18 30);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-deep: var(--ink-deep);
+  --color-brand: var(--brand);
+  --color-gold: var(--gold);
+  --color-gold-hover: var(--gold-hover);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+
+  --shadow-soft: 0 1px 2px rgb(40 32 20 / 0.06);
+  --shadow-card: 0 1px 2px rgb(40 32 20 / 0.04), 0 18px 40px -22px rgb(92 54 10 / 0.22);
+  --shadow-overlay: 0 24px 48px -16px rgb(92 54 10 / 0.3), 0 6px 14px rgb(92 54 10 / 0.08);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 7rem;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /* Soft light behind the glass panels */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -50;
+    background:
+      radial-gradient(42rem 42rem at 8% 12%, oklch(0.86 0.13 78 / 0.55), transparent 70%),
+      radial-gradient(46rem 46rem at 96% 38%, oklch(0.87 0.1 52 / 0.5), transparent 70%),
+      radial-gradient(40rem 40rem at 30% 98%, oklch(0.9 0.1 92 / 0.55), transparent 70%);
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-medium tracking-tight text-balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+@utility container {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+/* Espresso into amber, for panels without a photo. */
+@utility brand-gradient {
+  background:
+    radial-gradient(90% 90% at 100% 100%, oklch(0.72 0.16 68 / 0.55), transparent 62%),
+    linear-gradient(135deg, var(--ink-deep), var(--ink) 55%, oklch(0.38 0.07 58));
+}
+
+/* Frosted panel on the light page. */
+@utility glass {
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.78), rgb(255 250 240 / 0.5));
+  border: 1px solid rgb(255 255 255 / 0.85);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+/* Frosted panel over a photo. */
+@utility glass-dark {
+  background: linear-gradient(140deg, rgb(52 33 16 / 0.62), rgb(26 16 8 / 0.7));
+  border: 1px solid rgb(255 255 255 / 0.22);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+/* Fine grid drawn over dark panels. */
+@utility bg-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.055) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+/* Floating navigation: espresso glass. */
+@utility nav-glass {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(135deg, rgb(48 30 14 / 0.86), rgb(28 18 9 / 0.8));
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 18px 40px -18px rgb(60 34 6 / 0.6);
+}
+
+/* Fine gold line under the public navigation. */
+.nav-hairline::after {
+  content: "";
+  position: absolute;
+  inset-inline: 12%;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.7;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--card);
+    backdrop-filter: none;
+  }
+
+  .glass-dark,
+  .nav-glass {
+    background: var(--ink-deep);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
+}
