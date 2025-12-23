@@ -1,0 +1,64 @@
+# Runs the app with its own PostgreSQL database.
+#   docker compose up --build -d
+#   docker compose run --rm migrate npm run db:seed   (optional demo data)
+# Values such as OPENAI_API_KEY and SMTP_* are read from .env; DATABASE_URL is not,
+# so the containers never touch the database your .env points to.
+name: nudges
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nudges
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nudges}
+      POSTGRES_DB: nudges
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # Reachable from this machine only
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nudges -d nudges"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: build
+      args: &build-args
+        NEXT_PUBLIC_APP_URL: http://localhost:${APP_PORT:-3000}
+    command: npm run db:migrate
+    environment:
+      DATABASE_URL: &database-url postgresql://nudges:${POSTGRES_PASSWORD:-nudges}@db:5432/nudges
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      args: *build-args
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: *database-url
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env (openssl rand -base64 32)}
+      CRON_SECRET: ${CRON_SECRET:-}
+      NEXT_PUBLIC_APP_URL: http://localhost:${APP_PORT:-3000}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      DEMO_LOGIN: ${DEMO_LOGIN:-false}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
