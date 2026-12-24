@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { DownloadSimple, FileText, PaperPlaneTilt } from "@phosphor-icons/react";
+import Image from "next/image";
+import { DownloadSimple, MagnifyingGlass, PaperPlaneTilt } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
@@ -11,16 +11,13 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { SearchBar } from "@/components/ui/search-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-context";
+import { ReferralBoard } from "@/features/referrals/components/referral-board";
 import { ReferralSheet } from "@/features/referrals/components/referral-sheet";
 import { useReferralActions, useReferrals } from "@/features/referrals/hooks/use-referrals";
 import { errorMessage } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
-import { timeAgo } from "@/lib/format";
-import { REVIEW_STATUSES, STATUS_META } from "@/lib/labels";
-import { cn } from "@/lib/utils";
+import { STATUS_META } from "@/lib/labels";
 import type { ReferralStatus } from "@/types";
-
-const BOARD: ReferralStatus[] = ["SUBMITTED", ...REVIEW_STATUSES];
 
 export default function RecruiterReferrals() {
   const { user } = useAuth();
@@ -29,9 +26,9 @@ export default function RecruiterReferrals() {
   const [search, setSearch] = useState("");
   const [jobId, setJobId] = useState("");
   const [openId, setOpenId] = useState<string>();
-  const [over, setOver] = useState<ReferralStatus | null>(null);
 
   const jobs = [...new Map((data ?? []).map((r) => [r.jobId, r.jobTitle]))];
+  const waiting = (data ?? []).filter((r) => ["PENDING", "SUBMITTED", "VIEWED"].includes(r.status)).length;
   const query = search.toLowerCase();
   const moving = setStatus.isPending ? setStatus.variables : undefined;
   const shown = (data ?? [])
@@ -54,7 +51,14 @@ export default function RecruiterReferrals() {
 
   return (
     <>
-      <PageHeader title="Referrals" text="Drag a card to change its status, or open it to add notes and email the candidate." />
+      <section className="relative isolate mb-5 overflow-hidden rounded-[2rem] p-4 text-white sm:p-6">
+        <Image src="/images/conversation.jpg" alt="" fill priority sizes="1150px" className="-z-20 object-cover" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-ink-deep/85 to-ink-deep/20" />
+        <div className="glass-dark max-w-xl rounded-[1.5rem] p-6 sm:p-7">
+          <h1 className="text-3xl md:text-4xl">Referrals</h1>
+          <p className="mt-2 text-white/90">{waiting > 0 ? `${waiting} ${waiting === 1 ? "person is" : "people are"} waiting for a first review.` : "Open a card to add notes or email the candidate."}</p>
+        </div>
+      </section>
       {error ? <LoadError error={error} onRetry={() => void refetch()} />
         : !data ? <Skeleton className="h-96 rounded-[1.5rem]" />
         : data.length === 0 ? <EmptyState icon={PaperPlaneTilt} title="No referrals yet" description="When someone refers a candidate for one of your jobs, it appears here." />
@@ -67,33 +71,9 @@ export default function RecruiterReferrals() {
               </NativeSelect>
               <Button variant="outline" className="ms-auto" disabled={shown.length === 0} onClick={() => downloadCsv("referrals.csv", [["Candidate", "Email", "Job", "Referred by", "Status", "Resume fit", "Date"], ...shown.map((r) => [r.candidateName, r.candidateEmail, r.jobTitle, r.referrerName, STATUS_META[r.status].label, r.fitScore, r.createdAt.slice(0, 10)])])}><DownloadSimple weight="bold" aria-hidden />Export</Button>
             </div>
-            <div className="-mx-3 flex gap-4 overflow-x-auto px-3 pb-4 md:-mx-6 md:px-6" tabIndex={0} role="region" aria-label="Referral board">
-              {BOARD.map((status) => {
-                const cards = shown.filter((r) => r.status === status || (status === "SUBMITTED" && r.status === "PENDING"));
-                return (
-                  <section
-                    key={status} aria-label={STATUS_META[status].label}
-                    onDragOver={(e) => { e.preventDefault(); setOver(status); }}
-                    onDragLeave={() => setOver(null)}
-                    onDrop={(e) => { e.preventDefault(); setOver(null); move(e.dataTransfer.getData("text/plain"), status); }}
-                    className={cn("glass min-h-80 w-72 shrink-0 rounded-[1.5rem] p-3", over === status && "ring-2 ring-gold")}
-                  >
-                    <h2 className="flex items-center gap-2 px-2 pb-3 pt-1 font-sans text-sm font-semibold"><span className="size-2.5 rounded-full" style={{ background: STATUS_META[status].color }} />{STATUS_META[status].label}<span className="ms-auto text-muted-foreground">{cards.length}</span></h2>
-                    <ul className="space-y-3">
-                      {cards.map((referral) => (
-                        <li key={referral.id}>
-                          <button type="button" draggable onDragStart={(e) => { e.dataTransfer.setData("text/plain", referral.id); e.dataTransfer.effectAllowed = "move"; }} onClick={() => setOpenId(referral.id)} className="w-full cursor-grab rounded-2xl bg-card p-4 text-left shadow-soft ring-1 ring-border transition-shadow hover:shadow-card active:cursor-grabbing">
-                            <span className="block font-semibold">{referral.candidateName}</span>
-                            <span className="block text-sm text-muted-foreground">{referral.jobTitle}</span>
-                            <span className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="truncate">From {referral.referrerName}, {timeAgo(referral.createdAt)}</span>{referral.fitScore !== null && <span className="flex shrink-0 items-center gap-1 font-semibold text-foreground"><FileText size={14} weight="fill" aria-hidden /><span className="sr-only">Resume fit </span>{referral.fitScore}</span>}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+            {shown.length === 0
+              ? <EmptyState icon={MagnifyingGlass} title="Nobody matches" description="Try another name, or show all jobs." action={{ label: "Clear filters", onClick: () => { setSearch(""); setJobId(""); } }} />
+              : <ReferralBoard referrals={shown} onOpen={setOpenId} onMove={move} />}
           </>
         )}
       <ReferralSheet referral={data?.find((r) => r.id === openId)} onClose={() => setOpenId(undefined)} />
