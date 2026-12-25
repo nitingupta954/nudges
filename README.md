@@ -1,3 +1,5 @@
+<img src="public/logo.svg" alt="Nudges logo" width="96" />
+
 # Nudges: AI-Powered Referral Platform
 
 ![Status](https://img.shields.io/badge/status-active-success.svg)
@@ -309,8 +311,10 @@ The `20260103000000_companies` migration makes one company per name used on a jo
 
 `.env.example` describes every variable. Only `DATABASE_URL` and `AUTH_SECRET` are required.
 
-- Without `OPENAI_API_KEY`, parsing, summaries and messages use the built-in rules.
-- Without `SMTP_*`, recruiters can copy a message or open it in their mail app, but not send it from Nudges, and an administrator approves every new person because no confirmation email can be sent.
+- AI runs on OpenAI (`OPENAI_API_KEY`) or NVIDIA (`NVIDIA_API_KEY`, used when both are set); `AI_MODEL` changes the model. NVIDIA's free keys are for evaluation only and may not be used with personal data, so resumes and messages stay on the built-in rules unless `NVIDIA_PERSONAL_DATA="true"`.
+- Without a key, parsing, summaries and messages use the built-in rules.
+- Email goes through Brevo (`BREVO_API_KEY`, `MAIL_FROM`) or, without a Brevo key, an SMTP server (`SMTP_*`). The admin overview says when it isn't working and why.
+- Without either, recruiters can copy a message or open it in their mail app, but not send it from Nudges, and an administrator approves every new person because no confirmation email can be sent.
 - `DEMO_LOGIN="true"` shows demo sign-in buttons. Keep it off on a public site.
 
 ### Demo accounts
@@ -353,7 +357,7 @@ This project is optimized for [Vercel](https://vercel.com):
      - `DATABASE_URL`
      - `OPENAI_API_KEY`
      - `AUTH_SECRET`
-     - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`
+     - `BREVO_API_KEY`, `MAIL_FROM`
      - `NEXT_PUBLIC_APP_URL`
 
 4. **Deploy**

@@ -96,6 +96,7 @@ export const ENDPOINTS: Endpoint[] = [
   e('post', '/email/send', 'Email a referred candidate', 'recruiter', { body: schemas.SendEmailSchema }),
 
   e('get', '/admin/overview', 'Platform totals and recent activity', 'admin'),
+  e('get', '/admin/email', 'Whether email can be sent, and why not', 'admin'),
   e('get', '/admin/users', 'Search users', 'admin', { query: schemas.AdminUserFiltersSchema }),
   e('patch', '/admin/users', 'Change role, active state or company, or approve people', 'admin', { body: schemas.AdminUpdateUsersSchema }),
   e('get', '/admin/companies', 'Companies with their domains and bonus', 'admin'),

@@ -10,6 +10,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { EmailComposerDialog } from "@/features/email/components/email-composer-dialog";
+import { ResumePanel } from "@/features/resumes/components/resume-panel";
 import { useReferralActions } from "@/features/referrals/hooks/use-referrals";
 import { errorMessage } from "@/lib/api";
 import { formatMoney, shortDate } from "@/lib/format";
@@ -55,7 +56,6 @@ function Details({ referral }: { referral: Referral }) {
     <div className="space-y-6 px-4 pb-8">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={referral.status} />
-        {referral.fitScore !== null && <span className="text-sm">Resume fit {referral.fitScore} out of 100</span>}
       </div>
       <dl className="space-y-3 text-sm [&_dt]:text-muted-foreground">
         <div><dt>Email</dt><dd className="break-all">{referral.candidateEmail}</dd></div>
@@ -65,6 +65,8 @@ function Details({ referral }: { referral: Referral }) {
         {referral.whyGoodFit && <div><dt>Why they fit</dt><dd className="whitespace-pre-wrap">{referral.whyGoodFit}</dd></div>}
         {referral.note && <div><dt>Note</dt><dd className="whitespace-pre-wrap">{referral.note}</dd></div>}
       </dl>
+
+      <ResumePanel referral={referral} />
 
       {referral.bonus && <Bonus referral={referral} bonus={referral.bonus} />}
 
@@ -97,7 +99,7 @@ function Details({ referral }: { referral: Referral }) {
 export function ReferralSheet({ referral, onClose }: { referral?: Referral; onClose: () => void }) {
   return (
     <Sheet open={Boolean(referral)} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         {referral && (
           <>
             <SheetHeader><SheetTitle className="text-2xl">{referral.candidateName}</SheetTitle><SheetDescription>{referral.jobTitle} at {referral.companyName}</SheetDescription></SheetHeader>

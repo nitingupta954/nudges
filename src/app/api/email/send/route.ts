@@ -14,7 +14,10 @@ export const POST = authedRoute("WRITE", async (req, user) => {
   if (!isEmailConfigured()) throw new ApiError("Email sending is not set up on this server", 503, "EMAIL_NOT_CONFIGURED");
 
   const result = await sendEmail(to, subject, body, { cc, replyTo: user.email, fromName: user.name });
-  if (!result.success) throw new ApiError("The email could not be sent", 502, "EMAIL_ERROR");
+  if (!result.success) {
+    // Only administrators can act on the reason
+    throw new ApiError(user.role === "ADMIN" ? `The email wasn't sent. ${result.error}` : "The email wasn't sent. Ask an administrator to check the email settings.", 502, "EMAIL_ERROR");
+  };
   await logReferralActivity(referralId, "Email sent", user.id, subject);
   return { success: true, messageId: result.messageId, message: "Email sent successfully" };
 }, { roles: ["RECRUITER", "ADMIN"] });

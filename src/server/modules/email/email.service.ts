@@ -3,37 +3,10 @@
  * Handles email templates and sending for referral status updates
  */
 
-import nodemailer from 'nodemailer';
 import { prisma } from '@/server/db/prisma';
-import type { Transporter } from 'nodemailer';
-import type SMTPTransport from 'nodemailer/lib/smtp-transport';
+import { deliver, isEmailConfigured, type OutgoingEmail } from './email.client';
 
-// ============================================
-// SMTP Configuration
-// ============================================
-
-const smtpConfig: SMTPTransport.Options = {
-  host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || '587', 10),
-  secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-};
-
-// Create reusable transporter instance
-let transporter: Transporter | null = null;
-
-function getTransporter(): Transporter {
-  if (!transporter) {
-    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-      throw new Error('SMTP configuration is missing. Please set SMTP_HOST, SMTP_USER, and SMTP_PASS environment variables.');
-    }
-    transporter = nodemailer.createTransport(smtpConfig);
-  }
-  return transporter;
-}
+export { isEmailConfigured };
 
 // ============================================
 // Types
@@ -265,54 +238,19 @@ export function textToHtml(text: string): string {
   return escaped.replace(/\n/g, '<br>');
 }
 
-/** Whether SMTP is set up; without it the UI offers the mail app instead. */
-export function isEmailConfigured(): boolean {
-  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-}
-
-/**
- * Send email via SMTP using Nodemailer
- */
+/** Send an email. Failures are returned, because a missed email must not undo what caused it. */
 export async function sendEmail(
   to: string,
   subject: string,
   body: string,
-  options?: {
-    cc?: string;
-    bcc?: string;
-    replyTo?: string;
-    fromName?: string;
-    html?: string;
-  }
+  options: Partial<Pick<OutgoingEmail, 'cc' | 'bcc' | 'replyTo' | 'fromName' | 'html'>> = {}
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
-    const transport = getTransporter();
-    
-    const fromAddress = process.env.SMTP_FROM || process.env.SMTP_USER;
-    const fromName = options?.fromName || process.env.SMTP_FROM_NAME || 'Nudges';
-    
-    const mailOptions = {
-      from: { name: fromName, address: fromAddress ?? '' },
-      to,
-      subject,
-      text: body,
-      html: options?.html || textToHtml(body),
-      ...(options?.cc && { cc: options.cc }),
-      ...(options?.bcc && { bcc: options.bcc }),
-      ...(options?.replyTo && { replyTo: options.replyTo }),
-    };
-
-    const info = await transport.sendMail(mailOptions);
-    
-    return {
-      success: true,
-      messageId: info.messageId,
-    };
+    const messageId = await deliver({ to, subject, text: body, ...options, html: options.html || textToHtml(body) });
+    return { success: true, messageId };
   } catch (error) {
-    console.error('❌ Failed to send email:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error sending email',
-    };
+    const reason = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Failed to send email:', reason);
+    return { success: false, error: reason };
   }
 }

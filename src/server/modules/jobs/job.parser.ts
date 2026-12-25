@@ -438,7 +438,10 @@ function mapSeniorityLevel(level: string): ExperienceLevel {
 // EXTRACTION FUNCTIONS
 // ============================================
 
-function extractSkills(text: string): string[] {
+/** Everyday words that only mean the technology when capitalised: "Go", "REST", but not "go" or "rest" */
+const CAPITALISED = new Set(["go", "r", "rest", "less", "echo", "chef", "phoenix", "rocket", "gin", "fiber", "emotion", "spring", "hive", "enzyme", "backbone", "parcel", "transformer", "notebook", "assembly", "dart", "swift", "express", "bamboo", "travis", "julia"]);
+
+export function extractSkills(text: string): string[] {
   const allSkills = [
     ...PROGRAMMING_LANGUAGES,
     ...FRONTEND_SKILLS,
@@ -453,8 +456,9 @@ function extractSkills(text: string): string[] {
 
   for (const skill of allSkills) {
     // Create a regex that matches the skill as a whole word
-    const regex = new RegExp(`\\b${escapeRegex(skill)}\\b`, "i");
-    if (regex.test(text)) {
+    // (\b would miss names ending in a symbol, such as C++)
+    const match = text.match(new RegExp(`(?<!\\w)${escapeRegex(skill)}(?![\\w+#])`, CAPITALISED.has(skill) ? "gi" : "i"));
+    if (match && (!CAPITALISED.has(skill) || match.some((word) => /^[A-Z]/.test(word)))) {
       // Normalize skill names
       foundSkills.add(normalizeSkillName(skill));
     }

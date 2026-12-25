@@ -33,7 +33,7 @@ const ROLES = [
   },
 ];
 
-const FAQS = [
+export const FAQS = [
   { q: "Which jobs can I refer people to?", a: "Open jobs at the company you work for. Your work email decides which company that is, and you can't see other companies' jobs. The people you refer can work anywhere else." },
   { q: "What if a colleague refers the same person?", a: "The first submitted referral for a job counts. A draft doesn't hold a place." },
   {

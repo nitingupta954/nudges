@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { LoginFormLoader } from "@/features/auth/components/login-form-loader";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to Nudges to see your company's open jobs and follow your referrals.",
+  alternates: { canonical: "/login" },
+};
 
 // DEMO_LOGIN is read when the page is opened, not when the app is built
 export const dynamic = "force-dynamic";

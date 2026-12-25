@@ -30,7 +30,7 @@ export interface ReferralInput {
 export function useReferralActions() {
   const client = useQueryClient();
   const onSuccess = () => {
-    for (const key of ["referrals", "jobs", "candidates", "achievements", "notifications"]) {
+    for (const key of ["referrals", "jobs", "candidates", "resume", "achievements", "notifications"]) {
       void client.invalidateQueries({ queryKey: [key] });
     }
   };

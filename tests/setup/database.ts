@@ -27,7 +27,9 @@ export default async function setup() {
     NEXT_PUBLIC_APP_URL: "http://localhost:3000",
     // Never call paid or outside services from tests
     OPENAI_API_KEY: "",
+    NVIDIA_API_KEY: "",
     SMTP_HOST: "",
+    BREVO_API_KEY: "",
   });
   execFileSync("npx", ["prisma", "migrate", "deploy"], { stdio: "pipe" });
 }

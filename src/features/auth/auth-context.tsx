@@ -21,6 +21,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Tells other open tabs that this browser has signed out. */
+const SIGN_OUT_CHANNEL = "nudges-sign-out";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [current, setCurrent] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,6 +50,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshUser();
   }, [refreshUser]);
 
+  const signedIn = current !== null;
+  useEffect(() => {
+    if (!signedIn) return;
+    const channel = new BroadcastChannel(SIGN_OUT_CHANNEL);
+    channel.onmessage = () => window.location.replace("/login");
+    // The Back button can bring back a stored copy of a private page, so load it again
+    const onShow = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      channel.close();
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [signedIn]);
+
   const authenticate = useCallback(
     async (path: string, body: object) => {
       const { user } = await api<{ user: User }>(path, { method: "POST", body });
@@ -66,6 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signup: (input) => authenticate("/api/auth/signup", input),
       logout: async () => {
         await api("/api/auth/logout", { method: "POST" });
+        const channel = new BroadcastChannel(SIGN_OUT_CHANNEL);
+        channel.postMessage(null);
+        channel.close();
       },
       refreshUser,
       updateProfile: async (data) => {

@@ -6,7 +6,7 @@ import { FunnelChart } from "@/components/ui/funnel-chart";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
-import { useAiBudget, useOverview } from "@/features/admin/use-admin";
+import { useAiBudget, useEmailStatus, useOverview } from "@/features/admin/use-admin";
 import { FunnelReport } from "@/features/analytics/components/funnel-report";
 import { timeAgo, titleCase } from "@/lib/format";
 import { PIPELINE, STATUS_META } from "@/lib/labels";
@@ -20,9 +20,19 @@ const EVENTS: Record<string, string> = {
   REFERRAL_SUBMITTED: "referred someone for", MESSAGE_GENERATED: "wrote a message for", MESSAGE_COPIED: "copied a message for", SHARE_CLICKED: "shared",
 };
 
+function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section role="status" className="glass rounded-[1.5rem] p-5 shadow-card">
+      <h2 className="font-sans text-base font-semibold wrap-break-word">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{children}</p>
+    </section>
+  );
+}
+
 export default function AdminOverview() {
   const { data, error, refetch } = useOverview();
   const { data: ai } = useAiBudget();
+  const { data: email } = useEmailStatus();
   if (error) return <LoadError error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-96 rounded-[2rem]" />;
 
@@ -42,6 +52,19 @@ export default function AdminOverview() {
         <Link href="/dashboard/admin/users?status=pending" className="glass flex items-center justify-between gap-4 rounded-[1.5rem] p-5 font-semibold shadow-card hover:bg-accent">
           {data.waitingUsers} {data.waitingUsers === 1 ? "person is" : "people are"} waiting to join a company<span className="text-sm text-brand">Review</span>
         </Link>
+      )}
+      {email && email.state !== "ready" && (
+        <Notice title={email.state === "off" ? "Email isn't set up" : `Email isn't working. ${email.reason}`}>
+          {email.state === "off" ? "Add BREVO_API_KEY and MAIL_FROM to the .env file, then restart Nudges. " : ""}Until then, new people can&apos;t confirm their address, so approve them yourself, and recruiters have to use their own mail app.
+        </Notice>
+      )}
+      {ai?.status && ai.status.state !== "ready" && (
+        <Notice title={ai.status.state === "off" ? "AI is turned off" : `AI isn't working. ${ai.status.reason}`}>
+          Resumes, job posts and messages use basic rules for now. Check NVIDIA_API_KEY or OPENAI_API_KEY, and AI_MODEL if the model isn&apos;t offered, in the .env file, then restart Nudges.
+        </Notice>
+      )}
+      {ai?.status?.personalDataOff && (
+        <Notice title="AI reads job posts only">NVIDIA&apos;s free keys may not be used with personal data, so resumes and messages use basic rules.</Notice>
       )}
       <FunnelReport />
       <div className="grid items-start gap-5 lg:grid-cols-2">

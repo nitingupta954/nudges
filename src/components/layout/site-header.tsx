@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, CaretDown, List } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/features/auth/auth-context";
+import { SignOutDialog } from "@/features/auth/components/sign-out-dialog";
 import { useNotificationActions, useNotifications } from "@/features/notifications/use-notifications";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -166,21 +167,17 @@ function NotificationBell() {
 }
 
 export function SiteHeader() {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading } = useAuth();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const accountButton = useRef<HTMLButtonElement>(null);
   const nav = user ? ROLE_NAV[user.role] : null;
   const [pointed, setPointed] = useState<string | null>(null);
   const section = useCurrentSection(pathname);
   const links = nav?.main ?? PUBLIC_LINKS;
   const currentHref = nav ? nav.main.find((item) => isActive(pathname, item))?.href : section && `/#${section}`;
   const closeMenu = () => setMenuOpen(false);
-
-  async function signOut() {
-    await logout();
-    // A full page load also drops everything cached for this account
-    window.location.assign("/login");
-  }
 
   return (
     <motion.header layoutRoot className="sticky top-0 z-40 mx-auto w-full max-w-6xl px-3 pt-3 md:px-6">
@@ -213,7 +210,7 @@ export function SiteHeader() {
             <>
               <NotificationBell />
               <DropdownMenu>
-                <DropdownMenuTrigger className={cn(roundButton, "text-xs font-bold")} aria-label="Account menu">
+                <DropdownMenuTrigger ref={accountButton} className={cn(roundButton, "text-xs font-bold")} aria-label="Account menu">
                   {initials(user.name) || "?"}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" sideOffset={14} className="w-60 rounded-3xl p-2 shadow-overlay">
@@ -230,11 +227,12 @@ export function SiteHeader() {
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="min-h-10 rounded-xl px-3" onSelect={() => void signOut()}>
+                  <DropdownMenuItem className="min-h-10 rounded-xl px-3" onSelect={() => setSigningOut(true)}>
                     Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              <SignOutDialog open={signingOut} onOpenChange={setSigningOut} returnFocus={accountButton} />
               <CtaPill href={nav.cta.href} className="hidden h-11 md:inline-flex">{nav.cta.label}</CtaPill>
             </>
           ) : isLoading ? (

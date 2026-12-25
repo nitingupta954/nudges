@@ -50,6 +50,12 @@ services:
       CRON_SECRET: ${CRON_SECRET:-}
       NEXT_PUBLIC_APP_URL: http://localhost:${APP_PORT:-3000}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      NVIDIA_PERSONAL_DATA: ${NVIDIA_PERSONAL_DATA:-false}
+      AI_MODEL: ${AI_MODEL:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Nudges}
       SMTP_HOST: ${SMTP_HOST:-}
       DEMO_LOGIN: ${DEMO_LOGIN:-false}
       SMTP_PORT: ${SMTP_PORT:-587}

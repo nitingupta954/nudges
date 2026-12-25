@@ -57,8 +57,10 @@ export interface BudgetStatus {
 // PURE HELPERS
 // ============================================
 
-export function estimateCost(model: AIModel, inputTokens: number, outputTokens: number): number {
-  const config = AI_COST_CONFIG.models[model];
+/** Models without a listed price, such as NVIDIA's free ones, count as 0; the hourly call limit still applies. */
+export function estimateCost(model: string, inputTokens: number, outputTokens: number): number {
+  const config = AI_COST_CONFIG.models[model as AIModel];
+  if (!config) return 0;
   return (inputTokens / 1000) * config.inputCostPer1K + (outputTokens / 1000) * config.outputCostPer1K;
 }
 
@@ -121,7 +123,7 @@ export async function assertWithinBudget(): Promise<void> {
 
 export async function recordUsage(
   operation: string,
-  model: AIModel,
+  model: string,
   inputTokens: number,
   outputTokens: number
 ): Promise<void> {

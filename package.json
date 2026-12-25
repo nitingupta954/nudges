@@ -1,6 +1,16 @@
 {
   "name": "nudges",
   "version": "0.1.0",
+  "description": "Employee referral platform: matches a company's open jobs with the people its employees know, and tracks every referral to a decision.",
+  "keywords": [
+    "employee-referrals",
+    "recruiting",
+    "hiring",
+    "nextjs",
+    "prisma",
+    "postgresql"
+  ],
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

@@ -9,7 +9,7 @@
  */
 
 import crypto from "crypto";
-import { createChatCompletion, createEmbedding, getOpenAIClient, isOpenAIConfigured } from "./ai.client";
+import { AI_TIMEOUT_MS, AINotAllowedError, createChatCompletion, createEmbedding, getOpenAIClient, hasEmbeddings, isOpenAIConfigured } from "./ai.client";
 import { AIBudgetExceededError } from "./ai.budget.service";
 import { cachedAICall, getCached } from "./ai.cache.service";
 
@@ -83,7 +83,7 @@ const AI_LIMITS = {
 };
 
 const DEFAULT_OPTIONS: AICallOptions = {
-  timeout: 10000,
+  timeout: AI_TIMEOUT_MS,
   retries: 2,
   maxInputTokens: 2000,
 };
@@ -148,23 +148,22 @@ Format as JSON:
   "bullets": ["bullet1", "bullet2", "bullet3"]
 }`;
 
-const MESSAGE_GENERATION_PROMPT = `Generate a friendly, concise referral message for someone to share with their network.
+const MESSAGE_GENERATION_PROMPT = `Write a short message that {memberName} will send to a friend or former colleague, to tell them about a job at {memberName}'s own company.
 
-Context:
-- Member Name: {memberName}
-- Job Role: {jobTitle}
-- Company: {company}
-- Key Skills: {skills}
-- Why this matches: {matchReason}
+- Sender: {memberName}, who works at {company}
+- Open job: {jobTitle} at {company}
+- Key skills for the job: {skills}
+- Background about the sender and the job: {matchReason}
 - Tone: {tone}
 - Platform: {platform}
 
 Requirements:
 1. {platformRules}
-2. Be genuine and match the requested tone
-3. Mention the specific match reason naturally
-4. Include a soft ask, not pushy
-5. Don't include emojis
+2. Write as {memberName}, in the first person ("we're hiring", "my team at {company}"). {memberName} already has a job there and is not applying: never recommend, introduce or describe {memberName} as a candidate.
+3. Speak to one reader. You don't know their name, employer or history with the sender, so don't claim any.
+4. Offer to refer the reader, or someone they know. Be friendly, not pushy.
+5. Use only the facts above. Say nothing about culture, environment, values, reputation, benefits, growth or pay, because you don't know them.
+6. No emojis and no placeholders such as [Name]. If there is a sign-off, end with {memberName}.
 
 Format as JSON:
 {
@@ -256,7 +255,7 @@ async function robustAICall<T>(
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
-      if (error instanceof AIBudgetExceededError) {
+      if (error instanceof AIBudgetExceededError || error instanceof AINotAllowedError) {
         logAICall(operation, true, Date.now() - startTime, "static", errorMessage);
         return { ...staticFallback(), source: "static" as const };
       }
@@ -382,7 +381,7 @@ export function generateStaticVector(text: string, dimensions: number = EMBEDDIN
 export async function generateEmbeddings(
   texts: string[]
 ): Promise<{ vectors: number[][]; modelVersion: string }> {
-  if (isOpenAIConfigured()) {
+  if (hasEmbeddings) {
     try {
       const vectors = await Promise.all(texts.map((text) => createEmbedding(truncateText(text || "none", 8000))));
       return { vectors, modelVersion: AI_EMBEDDING_VERSION };
@@ -587,21 +586,21 @@ export async function generateReferralMessage(
           {
             role: "system",
             content:
-              "You are a friendly professional helping people write referral messages. Always respond with valid JSON.",
+              "You help employees tell people they know about open jobs at their company. Always respond with valid JSON.",
           },
           {
             role: "user",
-            content: MESSAGE_GENERATION_PROMPT.replace("{memberName}", memberName)
-              .replace("{jobTitle}", job.title)
-              .replace("{company}", job.company)
-              .replace("{skills}", job.skills?.slice(0, 5).join(", ") || "relevant skills")
-              .replace("{matchReason}", matchReason)
+            content: MESSAGE_GENERATION_PROMPT.replaceAll("{memberName}", () => memberName)
+              .replaceAll("{jobTitle}", () => job.title)
+              .replaceAll("{company}", () => job.company)
+              .replace("{skills}", () => job.skills?.slice(0, 5).join(", ") || "relevant skills")
+              .replace("{matchReason}", () => matchReason)
               .replace("{tone}", tone)
               .replace("{platform}", platform)
               .replace("{platformRules}", PLATFORM_RULES[platform]),
           },
         ],
-        temperature: 0.7,
+        temperature: 0.4,
         max_tokens: 200,
         response_format: { type: "json_object" },
       });

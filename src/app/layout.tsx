@@ -1,53 +1,30 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
+import { SITE } from "@/config/site";
 import "./globals.css";
 import { Providers } from "./providers";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"] });
 
-const APP_NAME = "Nudges";
-const APP_DESCRIPTION =
-  "AI-powered employee referral platform that intelligently matches members to open roles, delivers personalized nudges, and streamlines the entire referral lifecycle — from smart matching to hire.";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://nudges-lake.vercel.app/";
-
 export const metadata: Metadata = {
-  title: {
-    default: APP_NAME,
-    template: `%s | ${APP_NAME}`,
-  },
-  description: APP_DESCRIPTION,
-  applicationName: APP_NAME,
-  keywords: [
-    "employee referrals",
-    "AI hiring",
-    "referral platform",
-    "talent acquisition",
-    "smart matching",
-    "nudge engine",
-    "recruiting",
-    "HR tech",
-  ],
-  authors: [{ name: "Nudges Team" }],
-  creator: "Nudges",
-  metadataBase: new URL(APP_URL),
-  openGraph: {
-    type: "website",
-    siteName: APP_NAME,
-    title: APP_NAME,
-    description: APP_DESCRIPTION,
-    url: APP_URL,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: APP_NAME,
-    description: APP_DESCRIPTION,
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  metadataBase: new URL(SITE.url),
+  title: { default: SITE.title, template: `%s | ${SITE.name}` },
+  description: SITE.description,
+  applicationName: SITE.name,
+  keywords: ["employee referrals", "employee referral program", "referral software", "refer a candidate", "referral tracking", "recruiting"],
+  authors: [{ name: SITE.name }],
+  creator: SITE.name,
+  publisher: SITE.name,
+  category: "business",
+  openGraph: { type: "website", url: "./", siteName: SITE.name, locale: "en_US", title: SITE.title, description: SITE.description },
+  twitter: { card: "summary_large_image", title: SITE.title, description: SITE.description },
+  appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
+  // Phones would otherwise turn numbers such as salaries into call links
+  formatDetection: { telephone: false },
 };
+
+export const viewport: Viewport = { themeColor: SITE.background };
 
 export default function RootLayout({
   children,

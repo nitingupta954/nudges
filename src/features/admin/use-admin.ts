@@ -21,13 +21,17 @@ export interface AdminUser {
 export interface AdminCompany extends Company { domains: string[]; people: number; openJobs: number }
 export type CompanyInput = Pick<AdminCompany, "name" | "domains" | "referralBonus" | "bonusCurrency" | "bonusWaitDays">;
 interface Day { date: string; calls: number; tokens: number; cost: number }
-export interface AiBudget { budget: { dailySpend: number; withinBudget: boolean }; limits: { dailyBudget: number }; platform?: { usage: { daily: Day[] } } }
+export interface AiBudget { status?: { state: "off" | "ready" | "failing"; reason?: string; personalDataOff?: boolean }; budget: { dailySpend: number; withinBudget: boolean }; limits: { dailyBudget: number }; platform?: { usage: { daily: Day[] } } }
 
 export const useOverview = () =>
   useQuery({ queryKey: ["admin", "overview"], queryFn: () => api<Overview>("/api/admin/overview"), refetchInterval: 30_000 });
 
 export const useAiBudget = () =>
   useQuery({ queryKey: ["admin", "ai"], queryFn: () => api<{ data: AiBudget }>("/api/ai/budget").then((result) => result.data) });
+
+export interface EmailStatus { state: "off" | "ready" | "failing"; provider?: string; from?: string; reason?: string }
+export const useEmailStatus = () =>
+  useQuery({ queryKey: ["admin", "email"], queryFn: () => api<EmailStatus>("/api/admin/email"), refetchInterval: 60_000 });
 
 export const useUsers = (params: { search?: string; role?: string; status?: string; companyId?: string; offset: number; limit: number }) =>
   useQuery({
